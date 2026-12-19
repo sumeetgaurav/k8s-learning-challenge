@@ -1,0 +1,11 @@
+# Single Container Pod Manifest
+apiVersion: v1                # API version for the Pod resource
+kind: Pod                     # Kind of resource being defined (Pod)
+metadata:                     # Metadata for the Pod
+  name: single-container-pod  # Name of the Pod
+spec:                         # Specification of the Pod
+  containers:                 # List of containers in the Pod
+    - name: single-container  # Name of the container
+      image: nginx:latest     # Image to use for the container
+      ports:
+        - containerPort: 80   # Port that the container will listen on

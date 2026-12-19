@@ -1,0 +1,31 @@
+# pod manisfest file
+apiVersion: v1
+kind: Pod
+metadata:
+  name: starbucks-pod     # pod name
+  labels:
+    app: starbucks-app    # pod label  this label is used to identify the pod                   
+
+spec:
+  containers:
+  - name: starbucks-container   # container name
+    image: sumeetgaurav/starbucks:v1.1.0     # container image
+    ports:
+    - containerPort: 3000     # container port
+
+---
+
+# service manifest file
+apiVersion: v1
+kind: Service
+metadata:
+  name: starbucks-service    # service name
+spec:
+  type: NodePort        # service type
+  selector:              # selector to identify the pod
+    app: starbucks-app       # service selector to identify the pod
+  ports:
+    - protocol: TCP     # service protocol
+      port: 80          # service port
+      targetPort: 3000    # container port to which the service will forward traffic
+      nodePort: 30080   #  30000-32767 node port to expose the service externally optionally you can specify the node port number otherwise it will be assigned automatically by kubernetes

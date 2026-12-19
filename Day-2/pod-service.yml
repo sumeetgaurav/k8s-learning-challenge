@@ -1,0 +1,30 @@
+# pod manisfest file
+apiVersion: v1
+kind: Pod
+metadata:
+  name: nginx-pod     # pod name
+  labels:
+  app: nginx-app    # pod label  this label is used to identify the pod                   
+
+spec:
+  containers:
+  - name: nginx-container   # container name
+    image: nginx:latest     # container image
+    ports:
+    - containerPort: 80     # container port
+
+---
+
+# service manifest file
+apiVersion: v1
+kind: Service
+metadata:
+  name: nginx-service    # service name
+spec:
+  type: ClusterIP        # service type
+  selector:              # selector to identify the pod
+    app: nginx-app       # service selector to identify the pod
+  ports:
+    - protocol: TCP     # service protocol
+      port: 80          # service port
+      targetPort: 80    # container port to which the service will forward traffic

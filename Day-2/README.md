@@ -261,23 +261,23 @@ These are the 59 commands from the lab history, grouped by what they do. Numbers
 
 ### 5. Create and check the Service
 
-| # | Command | What it does |
-|---|---|---|
-| 45, 47, 49, 52 | `vi pod-service.yml` / `vim pod-service.yml` | Writes and fixes the manifest holding the Pod and its NodePort Service. |
-| 46, 48, 50, 54 | `kubectl apply -f pod-service.yml` | Creates or updates the Pod and Service. Re-applied after each fix. |
-| 53 | `kubectl delete -f pod-service.yml` | Deletes both objects, used before a clean re-apply. Some Pod fields (such as container ports) cannot be changed in place, so delete-then-apply is the fix. |
-| 51, 55, 57 | `kubectl get pod` | Checks the Pod is `Running`. |
-| 58 | `kubectl get pod -o wide` | Shows the Pod IP and node. |
-| 56, 59 | `kubectl get svc` | Lists Services (`svc` is short for service). The `PORT(S)` column shows `80:31000/TCP` style output: service port, then NodePort. |
+| # | History lines | Command | What it does |
+|---|---|---|---|
+| 1 | 45, 47, 49, 52 | `vi pod-service.yml` / `vim pod-service.yml` | Writes and fixes the manifest holding the Pod and its NodePort Service. |
+| 2 | 46, 48, 50, 54 | `kubectl apply -f pod-service.yml` | Creates or updates the Pod and Service. Re-applied after each fix. |
+| 3 | 53 | `kubectl delete -f pod-service.yml` | Deletes both objects, used before a clean re-apply. Some Pod fields (such as container ports) cannot be changed in place, so delete-then-apply is the fix. |
+| 4 | 51, 55, 57 | `kubectl get pod` | Checks the Pod is `Running`. |
+| 5 | 58 | `kubectl get pod -o wide` | Shows the Pod IP and node. |
+| 6 | 56, 59 | `kubectl get svc` | Lists Services (`svc` is short for service). The `PORT(S)` column shows `80:31000/TCP` style output: service port, then NodePort. |
 
 ## Mistakes in the history and the fix
 
-| # | Typed | What happened | Correct command |
-|---|---|---|---|
-| 23 | `kubectl delete pod pod.yml` | Looks for a Pod literally named `pod.yml`, so it fails with `NotFound`. | `kubectl delete -f pod.yml` or `kubectl delete pod single-container-pod` |
-| 24, 39, 40 | `kebectl`, `kubect`, `kubctl` | Typos: command not found. | `kubectl` |
-| 37 | `kubectl delete -f pod.yml apache.yml` | The second file name is read as a resource argument, which is not allowed with `-f`, so it errors. | `kubectl delete -f pod.yml -f apache.yml` |
-| 22 | `kubectl exec -it <pod> /bin/bash` | Deprecated syntax; newer kubectl versions reject it. | `kubectl exec -it <pod> -- /bin/bash` |
+| # | History lines | Typed | What happened | Correct command |
+|---|---|---|---|---|
+| 1 | 22 | `kubectl exec -it <pod> /bin/bash` | Deprecated syntax; newer kubectl versions reject it. | `kubectl exec -it <pod> -- /bin/bash` |
+| 2 | 23 | `kubectl delete pod pod.yml` | Looks for a Pod literally named `pod.yml`, so it fails with `NotFound`. | `kubectl delete -f pod.yml` or `kubectl delete pod single-container-pod` |
+| 3 | 24, 39, 40 | `kebectl`, `kubect`, `kubctl` | Typos: command not found. | `kubectl` |
+| 4 | 37 | `kubectl delete -f pod.yml apache.yml` | The second file name is read as a resource argument, which is not allowed with `-f`, so it errors. | `kubectl delete -f pod.yml -f apache.yml` |
 
 ## Version notes
 

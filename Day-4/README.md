@@ -6,16 +6,18 @@
 
 ## Index
 
-1. [Controllers: overview](#1-controllers-overview)
-2. [Labels and selectors](#2-labels-and-selectors)
-3. [ReplicationController and ReplicaSet](#3-replicationcontroller-and-replicaset)
-4. [Deployment](#4-deployment)
-5. [Deployment strategies](#5-deployment-strategies)
-6. [Updating, recording and rolling back a Deployment](#6-updating-recording-and-rolling-back-a-deployment)
-7. [Sample manifests](#7-sample-manifests)
-8. [Command reference](#8-command-reference)
-9. [Corrections made to the notes](#9-corrections-made-to-the-notes)
-10. [Files in this folder](#10-files-in-this-folder)
+| # | Section |
+|---|---|
+| 1 | [Controllers: overview](#1-controllers-overview) |
+| 2 | [Labels and selectors](#2-labels-and-selectors) |
+| 3 | [ReplicationController and ReplicaSet](#3-replicationcontroller-and-replicaset) |
+| 4 | [Deployment](#4-deployment) |
+| 5 | [Deployment strategies](#5-deployment-strategies) |
+| 6 | [Updating, recording and rolling back a Deployment](#6-updating-recording-and-rolling-back-a-deployment) |
+| 7 | [Sample manifests](#7-sample-manifests) |
+| 8 | [Command reference](#8-command-reference) |
+| 9 | [Corrections made to the notes](#9-corrections-made-to-the-notes) |
+| 10 | [Files in this folder](#10-files-in-this-folder) |
 
 ---
 

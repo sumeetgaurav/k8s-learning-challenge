@@ -16,7 +16,7 @@
 | 6 | [Updating, recording and rolling back a Deployment](#6-updating-recording-and-rolling-back-a-deployment) |
 | 7 | [Sample manifests](#7-sample-manifests) |
 | 8 | [Command reference](#8-command-reference) |
-| 9 | [Corrections made to the notes](#9-corrections-made-to-the-notes) |
+| 9 | [Important points to note](#9-important-points-to-note) |
 | 10 | [Files in this folder](#10-files-in-this-folder) |
 
 ---
@@ -387,7 +387,7 @@ aws cloudformation wait stack-delete-complete --stack-name eksctl-sumeetg-cluste
 
 ---
 
-## 9. Corrections made to the notes
+## 9. Important points to note
 
 - RS supports both equality-based (`matchLabels`) and set-based (`matchExpressions`) selectors. RC supports only equality-based.
 - `matchLabels` is equality-based. The set-based form is `matchExpressions` with `In` / `NotIn` / `Exists`.

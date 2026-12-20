@@ -1,0 +1,37 @@
+# manifest file for replication controller
+
+apiVersion: v1
+kind: ReplicationController
+metadata:
+  name: ecommerce-rc    # replication controller name
+spec:
+  replicas: 4    # number of replicas, will always maintain 4 pods running
+  selector:      # Is used to identify the pods that this replication controller will manage
+    app: ecommerce-app    # this label must match the label of the pod template below, otherwise replication controller will not be able to manage the pods
+  template:      # this is the pod template that replication controller will use to create pods.pod info
+    metadata:
+      name: ecommerce-pod     # pod name. It is optional, if not provided, replication controller will generate a name for the pod.
+      labels:
+        app: ecommerce-app    # pod label this label is used to identify the pod
+    spec:
+      containers:
+      - name: ecommerce-container   # container name
+        image: sumeetgaurav/e-commerce-python:v1   # container image
+        ports:
+        - containerPort: 80     # container port
+
+---
+# service manifest file
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: ecommerce-service    # service name
+spec:
+  type: LoadBalancer        # service type
+  selector:                 # selector to identify the pod
+    app: ecommerce-app      # service selector to identify the pod
+  ports:
+    - port: 80           #service port          
+      targetPort: 80     # container port to which the service will forward traffic
+  

@@ -1,0 +1,29 @@
+# pod manisfest file
+apiVersion: v1
+kind: Pod
+metadata:
+  name: starbucks-pod     # pod name
+  labels:
+    app: starbucks-app    # pod label  this label is used to identify the pod                   
+
+spec:
+  containers:
+  - name: starbucks-container   # container name
+    image: sumeetgaurav/starbucks:v1.1.0     # container image
+    ports:
+    - containerPort: 3000     # container port
+
+---
+
+# service manifest file
+apiVersion: v1
+kind: Service
+metadata:
+  name: starbucks-service    # service name
+spec:
+  type: LoadBalancer        # service type
+  selector:                 # selector to identify the pod
+    app: starbucks-app      # service selector to identify the pod
+  ports:
+    - port: 80            #service port          
+      targetPort: 3000    # container port to which the service will forward traffic

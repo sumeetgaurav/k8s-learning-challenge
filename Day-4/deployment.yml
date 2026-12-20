@@ -1,0 +1,40 @@
+# manifest file for deployment
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: java-deployment  # name of the deployment
+  labels:                # It is optional to add labels to the deployment, but it is a good practice to do so.       
+    app: java-app
+spec:
+  replicas: 4            # number of replicas to be created
+  selector:
+    matchLabels:         # selector to identify the pods that this deployment will manage
+      app: java-app      # this label must match the label of the pod template below, otherwise deployment will not be able to manage the pods
+  template:              # pod info, this is the pod template that deployment will use to create pods
+    metadata:
+      name: java-pod     # name of the pod
+      labels:
+        app: java-app   # this label must match the selector above, otherwise deployment will not be able to manage the pods
+    spec:               # specification of the pod, this is where you define the containers that will run in the pod
+      containers:               
+      - name: java-container
+        image: sumeetgaurav/java-docker-app:v1
+        ports:              # optional, but it is a good practice to define the ports that the container will use
+        - containerPort: 8080
+
+---
+
+#service manifest file
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: java-service
+spec:
+  type: LoadBalancer
+  selector:             # selector to identify the pod
+    app: java-app       # service selector to identify the pod
+  ports:
+    - port: 80          # service port
+      targetPort: 8080  # container port to which the service will forward traffic

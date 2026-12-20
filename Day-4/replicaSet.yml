@@ -1,0 +1,38 @@
+# manifest file for replica set controller
+apiVersion: apps/v1
+kind: ReplicaSet
+metadata:
+  name: ecommerce-replicaset  # name of the replica set
+  labels:
+    app: ecommerce-app
+spec:
+  replicas: 4
+  selector:
+    matchLabels:              # selector to identify the pods that this replica set will manage
+      app: ecommerce-app      # this label must match the label of the pod template below, otherwise replica set will not be able to manage the pods
+  template:                   # pod info, this is the pod template that replica set will use to create pods
+    metadata:
+      name: ecommerce-pod
+      labels:
+        app: ecommerce-app
+    spec:
+      containers:
+      - name: ecommerce-container
+        image: sumeetgaurav/e-commerce-python:v1
+        ports:
+        - containerPort: 80
+
+---
+# service manifest file
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: ecommerce-service
+spec:
+  type: LoadBalancer
+  selector:             # selector to identify the pod
+    app: ecommerce-app  # service selector to identify the pod
+  ports:
+    - port: 80         # service port
+      targetPort: 80   # container port to which the service will forward traffic

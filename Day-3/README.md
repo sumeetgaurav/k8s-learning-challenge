@@ -4,6 +4,33 @@
 
 Day 3 covered three ideas: **Services** expose Pods to traffic, **Namespaces** split one cluster into logical rooms, and **Controllers** keep the desired number of Pods running. The lab ran on an AWS EKS cluster (`sumeetg-cluster`, `ap-south-1`) with the Starbucks and e-commerce images. Points in the handwritten notes that were inaccurate have been corrected in place, so everything below is safe to revise from.
 
+## Index
+
+1. [Kubernetes Services](#1-kubernetes-services)
+   - [Service types](#service-types)
+   - [NodePort](#nodeport)
+   - [LoadBalancer](#loadbalancer)
+   - [AWS load balancer types](#aws-load-balancer-types)
+2. [Namespaces](#2-namespaces)
+   - [The 4 default namespaces](#the-4-default-namespaces)
+   - [Namespaced vs cluster-wide resources](#namespaced-vs-cluster-wide-resources)
+   - [Which namespace does a resource land in?](#which-namespace-does-a-resource-land-in)
+3. [Kubernetes Controllers](#3-kubernetes-controllers)
+   - [Types of controllers](#types-of-controllers)
+   - [Replication Controller (RC)](#replication-controller-rc)
+4. [Manifest files](#4-manifest-files)
+   - [4.1 Namespace + Pod + Service](#41-namespace--pod--service-namespaceyml)
+   - [4.2 Pod + Service](#42-pod--service-pod-serviceyml)
+   - [4.3 ReplicationController + Service](#43-replicationcontroller--service-rcyml)
+5. [Commands](#5-commands)
+   - [5.1 Set up the EC2 workstation](#51-set-up-the-ec2-workstation-ubuntu)
+   - [5.2 Create and delete the EKS cluster](#52-create-and-delete-the-eks-cluster)
+   - [5.3 Explore the cluster](#53-explore-the-cluster)
+   - [5.4 Pods and Services](#54-pods-and-services)
+   - [5.5 Namespaces](#55-namespaces)
+   - [5.6 ReplicationController](#56-replicationcontroller)
+   - [5.7 Lab flow recap](#57-lab-flow-recap)
+
 ---
 
 ## 1. Kubernetes Services

@@ -1,5 +1,37 @@
 # Day 2 — Pods, Services and NodePort on EKS
 
+## Index
+
+- [Session overview](#session-overview)
+- [Pods](#pods)
+  - [Key facts about Pods](#key-facts-about-pods)
+  - [Two ways to create a Pod](#two-ways-to-create-a-pod)
+  - [Example Pod manifest (declarative)](#example-pod-manifest-declarative)
+  - [Checking Pods](#checking-pods)
+- [Pod networking](#pod-networking)
+  - [Pod-to-Pod communication (class demo)](#pod-to-pod-communication-class-demo)
+  - [Accessing the app from inside the cluster](#accessing-the-app-from-inside-the-cluster)
+  - [Deleting resources](#deleting-resources)
+- [Services](#services)
+  - [Service types](#service-types)
+  - [How a Service finds its Pods: labels and selectors](#how-a-service-finds-its-pods-labels-and-selectors)
+  - [Multiple labels on one Pod](#multiple-labels-on-one-pod)
+- [NodePort Service](#nodeport-service)
+  - [Port range and allocation](#port-range-and-allocation)
+  - [The three ports](#the-three-ports)
+  - [Example pod-service.yml](#example-pod-serviceyml)
+  - [Accessing the app](#accessing-the-app)
+- [Commands explained](#commands-explained)
+  - [1. Install kubectl](#1-install-kubectl)
+  - [2. Install AWS CLI v2](#2-install-aws-cli-v2)
+  - [3. Install eksctl and create the EKS cluster](#3-install-eksctl-and-create-the-eks-cluster)
+  - [4. Create, inspect and delete Pods](#4-create-inspect-and-delete-pods)
+  - [5. Create and check the Service](#5-create-and-check-the-service)
+- [Mistakes in the history and the fix](#mistakes-in-the-history-and-the-fix)
+- [Version notes](#version-notes)
+- [Quick revision](#quick-revision)
+- [The 4 YAML files in this folder](#the-4-yaml-files-in-this-folder)
+
 ## Session overview
 
 This session built an AWS EKS cluster with `eksctl`, ran Pods on it, and exposed a Pod outside the cluster with a NodePort Service.

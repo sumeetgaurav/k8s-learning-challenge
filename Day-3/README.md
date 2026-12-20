@@ -1,14 +1,14 @@
-# Kubernetes Day 22 Notes: Services, Namespaces and Controllers
+# Kubernetes Day 3 Notes: Services, Namespaces and Controllers
 
 *Dec 20, 2026 · Prepared by @Sumeet Gaurav*
 
-Day 22 covered three ideas: **Services** expose Pods to traffic, **Namespaces** split one cluster into logical rooms, and **Controllers** keep the desired number of Pods running. The lab ran on an AWS EKS cluster (`sumeetg-cluster`, `ap-south-1`) with the Starbucks and e-commerce images. Points in the handwritten notes that were inaccurate have been corrected in place, so everything below is safe to revise from.
+Day 3 covered three ideas: **Services** expose Pods to traffic, **Namespaces** split one cluster into logical rooms, and **Controllers** keep the desired number of Pods running. The lab ran on an AWS EKS cluster (`sumeetg-cluster`, `ap-south-1`) with the Starbucks and e-commerce images. Points in the handwritten notes that were inaccurate have been corrected in place, so everything below is safe to revise from.
 
 ---
 
 ## 1. Kubernetes Services
 
-A Service gives a set of Pods one stable name, IP and port, and load-balances traffic across the Pods whose labels match its selector. Pods come and go with new IPs; the Service address stays the same.
+A Service gives a set of Pods one stable name, IP and port, and load-balancer traffic across the Pods whose labels match its selector. Pods come and go with new IPs; the Service address stays the same.
 
 ### Service types
 
@@ -69,24 +69,6 @@ flowchart LR
 ## 2. Namespaces
 
 Namespaces are rooms inside one cluster: each team or app (e.g. `dev-namespace`, `qa-namespace`, `network-namespace`) gets its own room.
-
-```mermaid
-flowchart TB
-    subgraph Cluster["EKS Cluster: sumeetg-cluster"]
-        subgraph default["Namespace: default"]
-            P1["Pod: web"]
-        end
-        subgraph dev["Namespace: dev-namespace"]
-            P2["Pod: web"]
-        end
-        subgraph qa["Namespace: qa-namespace"]
-            P3["Pod: web"]
-        end
-        subgraph kubesys["Namespace: kube-system"]
-            P4["CoreDNS / kube-proxy / aws-node"]
-        end
-    end
-```
 
 Same Pod name (`web`) can exist in every namespace because names only need to be unique *within* a namespace. There is no network wall between the rooms by default — a Pod in `dev` can still reach a Pod in `qa` unless a `NetworkPolicy` says otherwise.
 
@@ -169,6 +151,12 @@ flowchart LR
 ## 4. Manifest files
 
 All three files use `---` to put several Kubernetes objects in one YAML file; `kubectl apply -f <file>` creates them all and `kubectl delete -f <file>` removes them all. The Service finds its Pods by matching its selector to the Pod's labels.
+
+| File | Objects | Objective |
+|---|---|---|
+| **4.1** `namespace.yml` | Namespace + Pod + Service | Isolate the app in its own namespace (`starbucks-namespace`) and expose it on port 3000 via a cloud load balancer |
+| **4.2** `pod-service.yml` | Pod + Service | Run the same app in the `default` namespace, hiding its real port (3000) behind the standard HTTP port (80) |
+| **4.3** `rc.yml` | ReplicationController + Service | Keep 4 replicas of the app always running (self-healing) and load-balance traffic across all of them |
 
 ### 4.1 Namespace + Pod + Service (`namespace.yml`)
 
@@ -253,7 +241,7 @@ spec:
 
 ### 4.3 ReplicationController + Service (`rc.yml`)
 
-Runs 4 copies of the Python e-commerce app and load-balances across them.
+Runs 4 copies of the Python e-commerce app and load-balancer across them.
 
 ```yaml
 # ReplicationController

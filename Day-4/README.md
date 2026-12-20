@@ -389,17 +389,15 @@ aws cloudformation wait stack-delete-complete --stack-name eksctl-sumeetg-cluste
 
 ## 9. Corrections made to the notes
 
-| Original note | Correction |
-|---|---|
-| ReplicaSet supports set-based selectors (implied: only set-based) | RS supports both equality-based (`matchLabels`) and set-based (`matchExpressions`). RC supports only equality-based |
-| The RS example with `matchLabels` shown as set-based | `matchLabels` is equality-based. The set-based form is `matchExpressions` with `In` / `NotIn` / `Exists` |
-| RS can't be edited on the fly; changes won't reflect after applying the manifest | An RS can be edited (`kubectl edit` or `apply`) and the template is updated. What it can't do is replace the existing pods; only newly created pods get the new image |
-| When you delete the RS, manually created pods aren't affected; only pods are self-healed | Deleting an RS deletes all pods it owns, including matching pods it adopted (unless `--cascade=orphan`). Self-healing is done by the controller, not by pods; a bare pod is never recreated |
-| Recreate: minimal downtime | Recreate causes real downtime: all old pods are gone before new ones are ready |
-| Deployment supports multiple versions of the same app | It keeps a revision history and runs old and new pods together only during a rolling update. Running two versions long-term (blue-green, canary) needs extra setup |
-| Blue-green and canary listed as Deployment strategies | Only `RollingUpdate` and `Recreate` are built into the Deployment `strategy` field. Blue-green and canary are patterns built with extra objects or tools |
-| eksctl download from `weaveworks/eksctl` | The project now lives at `eksctl-io/eksctl`. The old URL still redirects, but use the new one |
-| `apt update -y` | Needs `sudo apt update -y` unless you are logged in as root |
+- RS supports both equality-based (`matchLabels`) and set-based (`matchExpressions`) selectors. RC supports only equality-based.
+- `matchLabels` is equality-based. The set-based form is `matchExpressions` with `In` / `NotIn` / `Exists`.
+- An RS can be edited (`kubectl edit` or `apply`) and the template is updated. What it can't do is replace the existing pods; only newly created pods get the new image.
+- Deleting an RS deletes all pods it owns, including matching pods it adopted (unless `--cascade=orphan`). Self-healing is done by the controller, not by pods; a bare pod is never recreated.
+- Recreate causes real downtime: all old pods are gone before new ones are ready.
+- A Deployment keeps a revision history and runs old and new pods together only during a rolling update. Running two versions long-term (blue-green, canary) needs extra setup.
+- Only `RollingUpdate` and `Recreate` are built into the Deployment `strategy` field. Blue-green and canary are patterns built with extra objects or tools.
+- The eksctl project now lives at `eksctl-io/eksctl`. The old `weaveworks/eksctl` URL still redirects, but use the new one.
+- `apt update -y` needs `sudo apt update -y` unless you are logged in as root.
 
 ---
 

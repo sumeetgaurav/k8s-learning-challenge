@@ -1,4 +1,4 @@
-# Kubernetes notes: controllers, deployment strategies, DaemonSets and commands
+# Kubernetes: Controllers, Deployment Strategies, DaemonSets and Commands
 
 *Dec 21, 2026 · @Sumeet Gaurav*
 
@@ -7,7 +7,7 @@ Controllers keep the right pods running. A Deployment does this for applications
 ## Index
 
 1. [Controllers](#controllers)
-2. [Deployment strategies](#deployment-strategies)
+2. [Deployment Strategies](#deployment-strategies)
 3. [DaemonSet](#daemonset)
 4. [Commands](#commands)
    - [Install kubectl](#install-kubectl)
@@ -35,7 +35,7 @@ A controller is a control loop that keeps the actual state of the cluster matchi
 | Deployment | ReplicaSets, with rolling updates and rollback | Stateless applications |
 | DaemonSet | One pod on each eligible node | Log and monitoring agents |
 
-## Deployment strategies
+## Deployment Strategies
 
 The strategy decides how a Deployment replaces old pods with new ones when its pod template changes, for example when you update the image. If the manifest names no strategy, Kubernetes uses `RollingUpdate` (Kubernetes docs).
 

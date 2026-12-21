@@ -15,9 +15,7 @@ Controllers keep the right pods running. A Deployment does this for applications
    - [Install eksctl and create the cluster](#install-eksctl-and-create-the-cluster)
    - [Create, change and delete resources](#create-change-and-delete-resources)
    - [View resources](#view-resources)
-5. [Corrections](#corrections)
-   - [Notes](#notes)
-   - [Commands](#commands-1)
+5. [Notes](#notes)
 6. [YAML files in this folder](#yaml-files-in-this-folder)
 
 ---
@@ -151,34 +149,15 @@ The vim and apply commands work the same way for `dep-svc.yml`, `ds.yml`, `deplo
 | `kubectl describe deployment nginx-deployment` | Shows full details, including strategy, image, conditions and recent events |
 | `kubectl rollout history deployment/nginx-deployment` | Lists the Deployment's revisions. Only pod template changes create one; scaling does not |
 
-## Corrections
+## Notes
 
-The sections above already include these corrections.
-
-### Notes
-
-| Original note | Correction |
-|---|---|
-| A controller manages all the pods running for our application | It manages only the pods that match its label selector |
-| RollingUpdate first creates the new pod, then deletes the old one | It replaces pods in small batches. With the default settings, old pods can stop before their replacements are ready |
-| A DaemonSet always monitors the worker nodes | The DaemonSet controller watches for nodes joining or leaving. Monitoring node health is the job of the agent you run in the pod |
-| Until DaemonSets, we had no control over pod placement | nodeSelector, node affinity, taints and tolerations also control placement, for any pod |
-| Exactly one pod on each worker node | One pod on each eligible node. Selectors and taints can exclude some nodes |
-| Deployment is used in "real time" | The right phrase is "in real projects" or "in production" |
-
-### Commands
-
-| Original command | Correction |
-|---|---|
-| `apt update -y` | Needs sudo unless you are root. `-y` is unnecessary because update asks no questions |
-| `kubectl 1.19.6` download | Too old. kubectl must be within one minor version of the cluster, and the oldest version EKS lists is 1.32 |
-| `kubectl version --short --client` | Newer kubectl versions removed `--short`, so the command fails. Use `kubectl version --client` |
-| eksctl from weaveworks/eksctl | The project moved to eksctl-io/eksctl |
-| `eksctl create cluster` without a version | `--version 1.36` added so the cluster matches the kubectl download |
-| No AWS credentials step | `aws configure` added. eksctl can't create a cluster without credentials or an IAM role |
-| No clean-up step | `eksctl delete cluster` added to stop the charges |
-
-> `kubectl edit` followed by `kubectl apply` can undo your edit, because apply resets any field that the YAML file sets. For a lasting change, edit the file and apply it.
+- A controller manages only the pods that match its label selector, not every pod running for the application.
+- RollingUpdate replaces pods in small batches. With the default settings, old pods can stop before their replacements are ready.
+- The DaemonSet controller watches for nodes joining or leaving. Monitoring node health is the job of the agent you run in the pod.
+- nodeSelector, node affinity, taints and tolerations control pod placement, for any pod, not just DaemonSets.
+- A DaemonSet runs one pod on each eligible node. Selectors and taints can exclude some nodes.
+- The right phrase is "in real projects" or "in production," not "in real time."
+- `kubectl edit` followed by `kubectl apply` can undo your edit, because apply resets any field that the YAML file sets. For a lasting change, edit the file and apply it.
 
 ---
 

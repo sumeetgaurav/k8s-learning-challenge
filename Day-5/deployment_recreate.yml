@@ -1,0 +1,41 @@
+# manifest file for deployment for recreate strategy
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: zomato-recreate-deployment  # name of the deployment
+  labels:
+    app: online-food-delivery-app
+spec:
+  replicas: 4            # number of replicas to be created
+  selector:              # selector to identify the pods that this deployment will manage
+    matchLabels:         # selector to identify the pods that this deployment will manage
+      app: online-food-delivery-app      # this label must match the label of the pod template below, otherwise deployment will not be able to manage the pods
+  strategy:
+    type: Recreate       # strategy to be used for deployment, in this case it is Recreate, which means that all the existing pods will be terminated before new pods are created
+  template:              # pod info, this is the pod template that deployment will use to create pods
+    metadata:
+      name: zomato-pod     # name of the pod
+      labels:
+        app: online-food-delivery-app   # this label must match the selector above, otherwise deployment will not be able to manage the pods
+    spec:                               # specification of the pod, this is where you define the containers that will run in the pod
+      containers:               
+      - name: zomato-container
+        image: kastrov/zomato
+        ports:              # optional, but it is a good practice to define the ports that the container will use
+        - containerPort: 8080
+
+---
+# service manifest file
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: zomato-service-recreate
+spec:
+  type: LoadBalancer
+  selector:             # selector to identify the pod
+    app: online-food-delivery-app       # service selector to identify the pod
+  ports:
+    - port: 80          # service port
+      targetPort: 3000  # container port to which the service will forward traffic

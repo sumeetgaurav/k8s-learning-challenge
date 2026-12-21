@@ -1,0 +1,23 @@
+# manifest file for daemon set
+
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: zomato-daemonset  # name of the daemon set
+  labels:
+    app: zomato
+spec:
+  selector:
+    matchLabels:         # selector to identify the pods that this daemon set will manage
+      name: zomato
+  template:              # pod info, this is the pod template that daemon set will use to create pods
+    metadata:
+      name: zomato-pod     # name of the pod
+      labels:
+        name: zomato      # this label must match the selector above, otherwise daemon set will not be able to manage the pods
+    spec:               # specification of the pod, this is where you define the containers that will run in the pod
+      containers:   
+      - name: zomato-container
+        image: kastrov/zomato
+        ports:              # optional, but it is a good practice to define the ports that the container will use
+        - containerPort: 3000

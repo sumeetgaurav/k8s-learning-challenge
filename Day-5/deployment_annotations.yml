@@ -1,0 +1,49 @@
+# manifest file for deployment with annotations
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-deployment  # name of the deployment
+  labels:                # It is optional to add labels to the deployment, but it is a good practice to do so.       
+    app: nginx
+  annotations:           # annotations are key-value pairs that can be used to store additional information about the deployment
+    kubernetes.io/change-cause: "Initial deployment of nginx"  # this annotation is used to store the reason for the deployment
+spec:
+  replicas: 4               # number of replicas to be created
+  revisionHistoryLimit: 10  # number of old replica sets to retain for rollback purposes
+  minReadySeconds: 5        # default=0, minimum number of seconds for which a newly created pod should be ready without any of its container crashing, for it to be considered available
+  selector:
+    matchLabels:         # selector to identify the pods that this deployment will manage
+      app: nginx         # this label must match the label of the pod template below, otherwise deployment will not be able to manage the pods
+  strategy:
+    type: RollingUpdate  # strategy to be used for deployment, in this case it is RollingUpdate, which means that the deployment will update the pods in a rolling fashion
+    rollingUpdate:
+      maxUnavailable: 0  # maximum number of pods that can be unavailable during the update process,default=25%
+      maxSurge: 1        # maximum number of pods that can be created above the desired number of pods during the update process,default=25%
+  template:              # pod info, this is the pod template that deployment will use to create pods
+    metadata:
+      name: nginx-pod     # name of the pod
+      labels:
+        app: nginx   # this label must match the selector above, otherwise deployment will not be able to manage the pods
+        version: v1  # this label can be used to identify the version of the application running in the pod
+    spec:                               # specification of the pod, this is where you define the containers that will run in the pod
+      containers:               
+      - name: nginx-container
+        image: nginx:1.25  #v1 Image of the container to be used in the pod
+        imagePullPolicy: Always  # policy to be used for pulling the image, in this case it is IfNotPresent, which means that the image will be pulled only if it is not present on the node
+        ports:              # optional, but it is a good practice to define the ports that the container will use
+        - containerPort: 80
+
+---
+# service manifest file
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: nginx-service
+spec:
+  type: LoadBalancer
+  selector:             # selector to identify the pod
+    app: nginx          # service selector to identify the pod
+  ports:
+    - port: 80          # service port
+      targetPort: 80  # container port to which the service will forward traffic

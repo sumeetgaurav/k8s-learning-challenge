@@ -165,27 +165,23 @@ kubectl patch svc nginx-lb -p '{"spec":{"selector":{"app":"nginx","version":"gre
 | `kubectl delete deploy nginx-green` | Deletes the Deployment by name, along with its ReplicaSets and pods. |
 | `kubectl delete svc nginx-lb` | Deletes the Service. The pods keep running, but the load balancer URL stops working. |
 
-## Corrections made
-
-The sections above already include these fixes.
-
 ### Notes
 
-| Original note | Correction |
-|---|---|
-| There are 4 controllers in Kubernetes | There are more, including StatefulSet, Job and CronJob. ReplicationController is legacy. |
-| A Deployment has four strategies | Two are built in: RollingUpdate and Recreate. Blue-green and canary are patterns. |
-| In blue-green, only the image changes | The Deployment name and version label must differ too, and the switch itself is a Service selector change. |
-| Green is "yet to be deployed" | Green is already deployed and running; it is just not receiving traffic yet. |
-| Changing the pod count switches traffic | True only for canary, and only if the Service selector matches both versions. |
+| Note |
+|---|
+| There are more controllers than four, including StatefulSet, Job and CronJob. ReplicationController is legacy. |
+| Only two Deployment strategies are built in: RollingUpdate and Recreate. Blue-green and canary are patterns you build yourself. |
+| In blue-green, the Deployment name and version label must differ, not just the image; the switch itself is a Service selector change. |
+| Green is already deployed and running; it is just not receiving traffic yet. |
+| Changing the pod count switches traffic only for canary, and only if the Service selector matches both versions. |
 
 ### Commands
 
-| Issue | Fix |
-|---|---|
-| `blue-deployment.yml` is deleted, but the file created was `blue-deploy.yml` | Use one name. The wrong name fails with a "path does not exist" error. |
-| `nginx-v2` is deleted and then scaled | Scaling a deleted Deployment fails with `NotFound`. Run `kubectl apply -f v02.yml` again first. |
-| `nginx-lb` is deleted before the canary steps, and no later command recreates it | Unless `v01.yml` or `v02.yml` defines a Service, create one with only `app: nginx` in its selector. |
+| Note |
+|---|
+| Use one file name consistently, e.g. `blue-deploy.yml`. A wrong name fails with a "path does not exist" error. |
+| Run `kubectl apply -f v02.yml` before scaling `nginx-v2`. Scaling a deleted Deployment fails with `NotFound`. |
+| Unless `v01.yml` or `v02.yml` defines a Service, create `nginx-lb` with only `app: nginx` in its selector before the canary steps. |
 
 ---
 

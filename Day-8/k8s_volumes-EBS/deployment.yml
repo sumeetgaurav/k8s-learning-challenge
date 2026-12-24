@@ -1,0 +1,24 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-ebs-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: nginx-ebs                  # this label must match the label of the pod template below, otherwise deployment will not be able to manage the pods
+  template:
+    metadata:
+      labels:
+        app: nginx-ebs                 # this label must match the selector above, otherwise deployment will not be able to manage the pods
+    spec:
+      containers:
+        - name: nginx-container
+          image: nginx
+          volumeMounts: #mount a volume inside the pod/container
+            - name: ebs-storage   # name of the volume that we defined below in the volumes section. This name must match the name of the volume that we defined below in the volumes section.             
+              mountPath: /usr/share/nginx/html  # path inside the container where the volume will be mounted. This is the path where the container will read/write data to/from the volume. In this case, we are mounting the volume at /usr/share/nginx/html, which is the default path where nginx serves static files from.
+      volumes:                    # define the volumes that will be used by the pod/container
+        - name: ebs-storage       # name of the volume, this is the name that will be used to reference the volume in the pod/container
+          persistentVolumeClaim:  # define the persistent volume claim that will be used to create the volume
+            claimName: ebs-pvc    # name of the persistent volume claim that will be used to create the volume, this must match the name of the PVC that we created earlier

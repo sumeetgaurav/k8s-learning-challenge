@@ -1,0 +1,14 @@
+#manifest file for Persistent Volume Claim (PVC)
+# PVC is responsible for requesting storage from the Persistent Volume (PV). It is a request for storage by a user. It is similar to a pod. Pods consume node resources and PVCs consume PV resources. Pods can request specific levels of resources (CPU and Memory). PVCs can request specific size and access modes (e.g., ReadWriteOnce, ReadOnlyMany, ReadWriteMany). A PVC can be bound to a PV that matches the requested size and access modes. If no matching PV is available, the PVC will remain unbound until a matching PV is created or becomes available.
+
+apiVersion: v1              # apiVersion of the PVC
+kind: PersistentVolumeClaim # kind of the resource
+metadata:
+  name: ebs-pvc #name of the PVC (referenced by pods to mount the storage)
+spec:
+  accessModes:              # access modes for the PVC, this is the mode that determines how the volume can be accessed by the pods. ReadWriteOnce means that the volume can be mounted as read-write by a single node. ReadOnlyMany means that the volume can be mounted as read-only by many nodes. ReadWriteMany means that the volume can be mounted as read-write by many nodes.
+    - ReadWriteOnce         # requested access mode for the PVC, this is the access mode that will be used to create the volume. It must match the access mode of the PV that will be bound to the PVC.
+  resources:                # resource requests for the PVC, this is where you specify the amount of storage that you want to request from the PV. The storage class will determine the type of volume that will be created and the size of the volume will be determined by the storage class parameters.
+   requests:                # requested resources for the PVC, this is where you specify the amount of storage that you want to request from the PV. The storage class will determine the type of volume that will be created and the size of the volume will be determined by the storage class parameters.
+    storage: 5Gi            # requested storage size for the PVC, this is the amount of storage that will be requested from the PV. It must match the size of the PV that will be bound to the PVC.
+  storageClassName: ebs-sc  # storage class name for the PVC, this is the name of the storage class that will be used to create the volume. It must match the name of the storage class that will be used to create the PV.

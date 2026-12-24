@@ -1,0 +1,13 @@
+# manifest file for Storage Class
+
+
+apiVersion: storage.k8s.io/v1  # apiVersion of the Storage Class
+kind: StorageClass             # kind of the resource
+metadata:
+  name: ebs-sc #name of the SC (same name we will use in PVC YAML File)
+provisioner: ebs.csi.aws.com   # provisioner for the SC, this is the provisioner for AWS EBS CSI driver
+volumeBindingMode: WaitForFirstConsumer  # volume binding mode, this is the mode that determines when the volume will be bound to the PVC. WaitForFirstConsumer means that the volume will be bound to the PVC only when a pod that uses the PVC is scheduled to a node. This is useful for dynamic provisioning of volumes in multi-zone clusters.
+reclaimPolicy: Delete                    # reclaim policy, this is the policy that determines what happens to the volume when the PVC is deleted. Delete means that the volume will be deleted when the PVC is deleted. Retain means that the volume will be retained when the PVC is deleted. This is useful for preserving data in case of accidental deletion of PVC.
+allowVolumeExpansion: true               # allow volume expansion, this is the flag that determines whether the volume can be expanded after it is created. This is useful for increasing the size of the volume without having to delete and recreate the PVC.
+parameters:                              # parameters for the SC, this is where you can specify the parameters for the provisioner. The parameters are specific to the provisioner and can be found in the documentation of the provisioner.
+  type: gp3                              # type of the volume, this is the type of the volume that will be created. gp3 is the latest generation of EBS volumes that provides better performance and lower cost than gp2. It is recommended to use gp3 for new workloads.

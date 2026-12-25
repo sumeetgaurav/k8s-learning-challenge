@@ -1,5 +1,4 @@
 # Kubernetes architecture: refined notes
-Day 19, K8s class 1. Rewritten from handwritten notes and class slides. Anything that was wrong in the notes or slides is fixed and marked **✏️ Corrected**.
 
 ## 1. What is Kubernetes?
 Kubernetes (K8s) is a **container orchestration platform**. It automates:
@@ -11,8 +10,6 @@ Kubernetes (K8s) is a **container orchestration platform**. It automates:
 
 ## 2. The cluster
 A **cluster** is a group of machines, called **nodes**, that work together to run containerized applications.
-
-**✏️ Corrected:** nodes don't have to be virtual machines. A node can be a VM (for example an EC2 instance) or a physical server.
 
 A cluster has two parts:
 
@@ -97,7 +94,6 @@ kubectl, the scheduler, the controllers and every kubelet talk only to the API s
 
 ### Container runtime
 - The software that actually pulls images and runs containers, through the **Container Runtime Interface (CRI)**. Common ones: **containerd**, **CRI-O**.
-- **✏️ Corrected (the slide shows Docker):** Kubernetes removed direct Docker Engine support (dockershim) in **v1.24**. Images built with Docker still run fine because they are standard OCI images, but the runtime on nodes is usually containerd.
 
 ### Pods
 - The **smallest deployable unit** in Kubernetes. A Pod wraps one or more containers that share one network identity (one IP) and can share storage. All containers of a Pod run on the same node.
@@ -116,21 +112,19 @@ kubectl, the scheduler, the controllers and every kubelet talk only to the API s
 
 **✏️ Corrected:** this applies to *management* traffic only. Your application's traffic (users opening your app) never passes through the control plane; it reaches Pods on the worker nodes through Services, Ingress/Gateway or a cloud load balancer.
 
-## 6. Corrections to my handwritten notes
+## 6. Summary: Notes vs. Correct Version
 
-| What my notes said | Correct version |
-|---|---|
-| A cluster is a group of virtual machines | A group of machines (nodes), which can be VMs or physical servers |
-| The master node allocates duties to worker nodes | Roughly right. More precisely, the control plane stores desired state and decides; the kubelet on each worker picks up its assigned Pods by watching the API server |
-| The worker node agent (kubelet) is created automatically as soon as a worker node is created | The kubelet is installed and started as part of node setup (managed node groups do this for you), then it registers the node with the API server |
-| The kubelet passes node information to the scheduler | The kubelet reports to the API server, which stores it in etcd; the scheduler reads it from the API server |
-| The scheduler always monitors etcd for pending requests | The scheduler watches the API server for Pods without a node; only the API server talks to etcd |
-| The scheduler decides based on capacity, volume and instance type | It decides on resource requests vs allocatable capacity, node selectors/affinity, taints/tolerations and volume/zone constraints. Instance type only matters if you select on it as a node label |
-| The controller manager makes sure Pods are sitting on that worker node | The scheduler assigns the node and the kubelet starts the Pod. The controller manager makes sure the right number of Pods exists (desired = actual) |
-| kube-proxy handles control plane ↔ worker communication and all communication in the cluster | kube-proxy handles Service networking only. Control plane ↔ node is kubelet ↔ API server; Pod-to-Pod networking is the CNI plugin |
-| Every command is received by the API server, which stores it in etcd | ✅ Correct (after authentication, authorization and validation) |
+- A cluster is a group of machines (nodes), which can be VMs or physical servers.
+- The control plane stores desired state and decides; the kubelet on each worker picks up its assigned Pods by watching the API server.
+- The kubelet is installed and started as part of node setup (managed node groups do this for you), then it registers the node with the API server.
+- The kubelet reports to the API server, which stores it in etcd; the scheduler reads it from the API server.
+- The scheduler watches the API server for Pods without a node; only the API server talks to etcd.
+- The scheduler decides on resource requests vs allocatable capacity, node selectors/affinity, taints/tolerations and volume/zone constraints. Instance type only matters if you select on it as a node label.
+- The scheduler assigns the node and the kubelet starts the Pod. The controller manager makes sure the right number of Pods exists (desired = actual).
+- kube-proxy handles Service networking only. Control plane ↔ node is kubelet ↔ API server; Pod-to-Pod networking is the CNI plugin.
+- Every command is received by the API server, which stores it in etcd, after authentication, authorization and validation.
 
-## 7. Corrections to the class slides
+## 7. Slide Accuracy Notes
 - **Docker as the runtime:** since Kubernetes v1.24 nodes use a CRI runtime such as containerd or CRI-O.
 - **"How deployment happens" arrows:** the slide draws the scheduler connecting straight to the worker nodes, and the worker nodes connecting straight to etcd. In reality all of those arrows go through the API server.
 - **Missing component:** the cloud controller manager, which matters on EKS and other managed clusters.

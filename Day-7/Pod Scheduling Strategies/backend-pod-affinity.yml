@@ -1,0 +1,34 @@
+# The intention of this file is to demonstrate the use of pod affinity in Kubernetes.
+# backend pods prefer to be scheduled on nodes where frontend pods are already running. This is achieved by specifying a pod affinity rule in the backend deployment manifest.
+# If this manifest is applied to a Kubernetes cluster, the scheduler will try to place backend pods on nodes that have frontend pods running on them, based on the specified affinity rules.
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      containers:
+        - name: backend-container
+          image: nginx
+      affinity:
+        podAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 90
+              podAffinityTerm:
+                labelSelector:
+                  matchExpressions:
+                    - key: app
+                      operator: In
+                      values:
+                        - frontend
+                topologyKey: kubernetes.io/hostname   # The topologyKey specifies the node label that the scheduler uses to determine which nodes are considered "topologically close" to each other. In this case, we are using the hostname of the nodes as the topology key, which means that the scheduler will try to place backend pods on nodes that have frontend pods running on them, based on their hostnames.
+                                                      # kubernetes.io/zone: This is another example of a topology key that can be used to specify the zone in which the pods should be scheduled. If you want to schedule the backend pods in the same zone as the frontend pods, you can use this topology key instead of kubernetes.io/hostname.

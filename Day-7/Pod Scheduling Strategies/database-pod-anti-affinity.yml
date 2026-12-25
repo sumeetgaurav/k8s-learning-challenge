@@ -1,0 +1,31 @@
+# pod anti-affinity is a scheduling constraint that allows you to specify rules for how pods should be scheduled in relation to other pods. It is the opposite of pod affinity, which specifies rules for how pods should be scheduled in relation to other pods that have certain labels. Pod anti-affinity allows you to specify rules for how pods should be scheduled in relation to other pods that have certain labels, but with the intention of avoiding scheduling them on the same node or in the same topology domain.
+# pod anti-affinity can be useful in scenarios where you want to ensure that certain pods are not scheduled on the same node or in the same topology domain, such as when you have multiple replicas of a pod that should not be scheduled on the same node for high availability reasons.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: database
+spec:
+  replicas: 5
+  selector:
+    matchLabels:
+      app: database
+  template:
+    metadata:
+      labels:
+        app: database
+    spec:
+      containers:
+        - name: database-container
+          image: nginx
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 90
+              podAffinityTerm:
+                labelSelector:
+                  matchExpressions:
+                    - key: app
+                      operator: In
+                      values:
+                        - frontend
+                topologyKey: kubernetes.io/hostname

@@ -1,0 +1,24 @@
+# The intention of this YAML file is to demonstrate 
+# the use of nodeSelector in Kubernetes. 
+# The nodeSelector field allows you to specify a key-value pair that must match the labels on a node for the pod to be scheduled on that node. In this example, we are creating a Deployment that will deploy 4 replicas of an Nginx container, but only on nodes that have the label "env" set to "dev". This is useful for ensuring that certain workloads are only run in specific environments, such as development, testing, or production.
+
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-node-selector-dev
+spec:
+  replicas: 4
+  selector:
+    matchLabels:
+      app: nginx-ns
+  template:
+    metadata:
+      labels:
+        app: nginx-ns
+    spec:
+      containers:
+        - name: nginx-container
+          image: nginx
+      nodeSelector:              # nodeSelector is used to constrain a pod to only be able to run on a particular node or group of nodes. In this case, the pod will only be scheduled on nodes that have the label "env" set to "dev". This is useful for ensuring that certain workloads are only run in specific environments, such as development, testing, or production.
+        env: dev                 # for example, if you have a node labeled with "env=dev", the pod will be scheduled on that node. If no nodes have this label, the pod will remain in a pending state until a suitable node becomes available.

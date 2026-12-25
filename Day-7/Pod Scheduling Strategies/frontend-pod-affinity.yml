@@ -1,0 +1,19 @@
+#frontend.yml
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend #name of the deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+        - name: frontend-container
+          image: nginx

@@ -1,0 +1,31 @@
+#node-affinity-required
+
+# the intention of this YAML file is to demonstrate
+# the use of nodeAffinity in Kubernetes.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-nodeaffinity-required
+spec:
+  replicas: 6
+  selector:
+    matchLabels:
+      app: nginx-na-hard  #selector to identify the pods manged by the deployment
+  template:
+    metadata:
+      labels:
+        app: nginx-na-hard
+    spec:
+      containers:
+        - name: nginx-container
+          image: nginx
+      affinity:                                        # affinity is a field in Kubernetes that allows you to specify rules for how pods should be scheduled onto nodes based on certain criteria. In this case, we are using nodeAffinity to specify that the pods should only be scheduled onto nodes that have a specific label. This is useful for ensuring that certain workloads are only run on specific types of nodes, such as those with certain hardware or software configurations.
+        nodeAffinity:                                  # nodeAffinity is a field in Kubernetes that allows you to specify rules for how pods should be scheduled onto nodes based on certain criteria. In this case, we are using requiredDuringSchedulingIgnoredDuringExecution to specify that the pods should only be scheduled onto nodes that have a specific label. This is useful for ensuring that certain workloads are only run on specific types of nodes, such as those with certain hardware or software configurations.
+          requiredDuringSchedulingIgnoredDuringExecution:  # requiredDuringSchedulingIgnoredDuringExecution is a field in Kubernetes that allows you to specify rules for how pods should be scheduled onto nodes based on certain criteria. In this case, we are using nodeSelectorTerms to specify that the pods should only be scheduled onto nodes that have a specific label. This is useful for ensuring that certain workloads are only run on specific types of nodes, such as those with certain hardware or software configurations.
+            nodeSelectorTerms:                             # nodeSelectorTerms is a field in Kubernetes that allows you to specify rules for how pods should be scheduled onto nodes based on certain criteria. In this case, we are using matchExpressions to specify that the pods should only be scheduled onto nodes that have a specific label. This is useful for ensuring that certain workloads are only run on specific types of nodes, such as those with certain hardware or software configurations.
+              - matchExpressions:                          # matchExpressions is a field in Kubernetes that allows you to specify rules for how pods should be scheduled onto nodes based on certain criteria. In this case, we are using key, operator, and values to specify that the pods should only be scheduled onto nodes that have a specific label. This is useful for ensuring that certain workloads are only run on specific types of nodes, such as those with certain hardware or software configurations.
+                  - key: env                               # key is a field in Kubernetes that allows you to specify the label key that should be used to match nodes for scheduling pods. In this case, we are using "env" as the key to match nodes that have a specific environment label. This is useful for ensuring that certain workloads are only run on specific types of nodes, such as those with certain hardware or software configurations.
+                    operator: In                           # operator is a field in Kubernetes that allows you to specify the operator that should be used to match nodes for scheduling pods. In this case, we are using "In" as the operator to match nodes that have a specific environment label. This is useful for ensuring that certain workloads are only run on specific types of nodes, such as those with certain hardware or software configurations.
+                    values:                                # values is a field in Kubernetes that allows you to specify the label values that should be used to match nodes for scheduling pods. In this case, we are using "test" as the value to match nodes that have a specific environment label. This is useful for ensuring that certain workloads are only run on specific types of nodes, such as those with certain hardware or software configurations.
+                      - test                               # this is the value that we are using to match nodes that have a specific environment label. In this case, we are using "test" as the value to match nodes that have a specific environment label. This is useful for ensuring that certain workloads are only run on specific types of nodes, such as those with certain hardware or software configurations.
+                      

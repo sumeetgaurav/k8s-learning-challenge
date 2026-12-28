@@ -1,0 +1,27 @@
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: efs-deployment
+spec:
+  replicas: 4
+  selector:
+    matchLabels:
+      app: efs-app             # Specifies the label selector used to identify the pods managed by this deployment. In this case, it matches pods with the label "app: efs-app".
+  template:
+    metadata:
+      labels:
+        app: efs-app           # Labels are key-value pairs that are attached to objects, such as pods, to identify and organize them. In this case, the label "app: efs-app" is used to group the pods created by this deployment. This label can be used for selecting and managing the pods associated with this deployment.
+    spec:
+      containers:
+        - name: efs-container
+          image: nginx
+          ports:
+            - containerPort: 80
+          volumeMounts:
+            - name: efs-shared-volume
+              mountPath: /usr/share/nginx/html  # Mounts the EFS volume to the specified path inside the container.
+      volumes:
+        - name: efs-shared-volume
+          persistentVolumeClaim:
+            claimName: efs-pvc  # References the PersistentVolumeClaim (PVC) created earlier to use the EFS volume in this deployment. 

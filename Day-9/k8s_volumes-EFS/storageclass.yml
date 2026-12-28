@@ -1,0 +1,7 @@
+kind: StorageClass
+apiVersion: storage.k8s.io/v1
+
+metadata:
+  name: efs-sc
+provisioner: efs.csi.aws.com
+volumeBindingMode: Immediate   # This means that the PersistentVolumeClaim (PVC) will be bound to a PersistentVolume (PV) immediately after the PVC is created, rather than waiting for the PV to be provisioned. This is useful for dynamic provisioning of storage in Kubernetes.

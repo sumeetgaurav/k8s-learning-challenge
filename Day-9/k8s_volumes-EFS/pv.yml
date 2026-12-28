@@ -1,0 +1,15 @@
+kind: PersistentVolume
+apiVersion: v1
+metadata:
+  name: efs-pv
+spec:
+  capacity:
+    storage: 5Gi  # Optional: Specifies the storage capacity of the PersistentVolume. In this case, it is set to 5Gi (5 gigabytes).
+  volumeMode: Filesystem  # Specifies the volume mode. In this case, it is set to Filesystem.
+  persistentVolumeReclaimPolicy: Retain  # Specifies the reclaim policy for the PersistentVolume. In this case, it is set to Retain.
+  accessModes:
+    - ReadWriteMany  #  Specifies the access modes for the PersistentVolume. In this case, it allows multiple nodes to read and write to the volume simultaneously.
+  storageClassName: efs-sc  # Specifies the name of the StorageClass associated with this PersistentVolume. In this case, it is set to efs-sc.  
+  csi:
+    driver: efs.csi.aws.com  # Specifies the CSI driver to be used for this PersistentVolume. In this case, it is set to efs.csi.aws.com, which is the AWS EFS CSI driver.
+    volumeHandle: fs-00d520562ccc69800  # Specifies the unique identifier of the EFS file system to be used for this PersistentVolume. Replace this with your actual EFS file system ID.  

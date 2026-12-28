@@ -1,0 +1,11 @@
+kind: PersistentVolumeClaim
+apiVersion: v1
+metadata:
+  name: efs-pvc   # used in the deployment manifest to mount the volume. This is the name of the PersistentVolumeClaim (PVC) that will be created. It is used to request storage resources from the PersistentVolume (PV).
+spec:
+  accessModes:
+    - ReadWriteMany  # Specifies the access modes for the PersistentVolumeClaim (PVC). In this case, it allows multiple nodes to read and write to the volume simultaneously
+  storageClassName: efs-sc  # Specifies the name of the StorageClass associated with this PersistentVolumeClaim (PVC). In this case, it is set to efs-sc, which is the name of the StorageClass defined in storageclass.yml.
+  resources:
+    requests:
+      storage: 5Gi  # Specifies the amount of storage requested by the PersistentVolumeClaim (PVC). In this case, it is set to 5Gi (5 gigabytes). This value should match the capacity defined in the PersistentVolume (PV) to ensure successful binding.

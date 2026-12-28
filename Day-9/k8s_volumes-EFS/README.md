@@ -2,12 +2,12 @@
 
 ## 1. EFS vs EBS
 
-| Feature | EBS | EFS |
-|---|---|---|
-| Availability Zone | Zone-specific (single AZ) | Works across multiple AZs |
-| Access Mode | `ReadWriteOnce` (RWO) only | Supports `ReadWriteMany` (RWX) |
-| Pod Sharing | One pod (one node) at a time | Multiple pods across nodes can share the same volume |
-| Storage Scaling | Manual resize (5Gi → 10Gi → 20Gi) | Scales automatically (expand & shrink) |
+| Feature | EBS | EFS | Example |
+|---|---|---|---|
+| Availability Zone | Zone-specific (single AZ) | Works across multiple AZs | An EBS volume created in `ap-south-1a` can only attach to nodes in `ap-south-1a`; if the pod is rescheduled to a node in `ap-south-1b`, the volume can't follow. An EFS filesystem has mount targets in both `ap-south-1a` and `ap-south-1b`, so a pod can mount it from either. |
+| Access Mode | `ReadWriteOnce` (RWO) only | Supports `ReadWriteMany` (RWX) | A MySQL pod using an EBS-backed PVC — only that one pod can mount the volume read-write at a time. An EFS-backed PVC can be mounted RWX by all 4 nginx replicas in [Section 4](#4-kubernetes-manifests--apply-order) simultaneously. |
+| Pod Sharing | One pod (one node) at a time | Multiple pods across nodes can share the same volume | With EBS, a second pod trying to mount the same volume on a different node fails to schedule (`multi-attach error`). With EFS, all 4 `efs-deployment` replicas mount `efs-pvc` and write to the same `/usr/share/nginx/html` at once (see [Section 6.6](#66-verifying-shared-storage--pod-lifecycle)). |
+| Storage Scaling | Manual resize (5Gi → 10Gi → 20Gi) | Scales automatically (expand & shrink) | An EBS volume provisioned at 10Gi needs an explicit `kubectl edit pvc` (or console resize) to grow to 20Gi. An EFS filesystem has no fixed capacity — it grows automatically as files are added, with no resize step. |
 
 **Why it matters:** EBS is tied to a single AZ and a single writer, so it's good for per-pod persistent storage (e.g., databases). EFS is a shared, elastic, multi-AZ NFS filesystem, so it's suited for workloads where many pods need to read/write the same data concurrently (e.g., shared static content, logs, uploads).
 

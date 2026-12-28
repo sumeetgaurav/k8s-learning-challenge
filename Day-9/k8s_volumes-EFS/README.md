@@ -103,7 +103,15 @@ aws efs describe-mount-targets --file-system-id <FileSystemID>
 
 ## 3. Install the Amazon EFS CSI Driver
 
-The CSI (Container Storage Interface) driver lets Kubernetes provision and mount EFS volumes. Install Helm before this step.
+The CSI (Container Storage Interface) driver lets Kubernetes provision and mount EFS volumes. Install Helm before this step — on an Ubuntu 24.04 EC2 instance, install it via [Section 6.1 Tooling Setup → Helm](#61-tooling-setup-kubectl-aws-cli-eksctl-helm):
+
+```bash
+curl -O https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3
+bash ./get-helm-3
+helm version
+```
+
+Then install the CSI driver itself:
 
 ```bash
 helm repo add aws-efs-csi-driver https://kubernetes-sigs.github.io/aws-efs-csi-driver/

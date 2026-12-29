@@ -67,6 +67,7 @@ eksctl create cluster --name sumeetg-cluster --region us-east-1 --node-type t2.m
 ### Step 4 : After practice, delete the cluster and other AWS resources to avoid billing
 ```
 eksctl delete cluster --name sumeetg-cluster --region us-east-1
+eksctl delete cluster --name sumeetg-cluster --region ap-south-1
 ```
 
 ---

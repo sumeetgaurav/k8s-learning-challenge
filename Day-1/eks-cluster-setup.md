@@ -58,7 +58,7 @@ eksctl create cluster --name sumeetg-cluster --region us-east-1 --node-type t2.m
 
 **Mumbai:**
 ```bash
-eksctl create cluster --name sumeetg-cluster --region ap-south-1 --node-type t2.medium --zones ap-south-1a,ap-south-1b
+eksctl create cluster --name sumeetgaurav-cluster --region ap-south-1 --node-type t2.medium --zones ap-south-1a,ap-south-1b
 ```
 
 By default, the above commands create 2 worker nodes.
@@ -72,7 +72,7 @@ eksctl create cluster --name sumeetg-cluster --region us-east-1 --node-type t2.m
 ### Step 4 : After practice, delete the cluster and other AWS resources to avoid billing
 ```bash
 eksctl delete cluster --name sumeetg-cluster --region us-east-1
-eksctl delete cluster --name sumeetg-cluster --region ap-south-1
+eksctl delete cluster --name sumeetgaurav-cluster --region ap-south-1
 ```
 
 ---

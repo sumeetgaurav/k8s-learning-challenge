@@ -1,0 +1,15 @@
+  
+  #service manifest file
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-coffee-shop-service
+  namespace: frontend-coffee-shop
+spec:
+  type: LoadBalancer
+  selector:             # selector to identify the pod
+    app: frontend-coffee-shop       # service selector to identify the pod
+  ports:
+    - port: 80          # service port
+      targetPort: 8000  # container port to which the service will forward traffic

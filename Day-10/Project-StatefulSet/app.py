@@ -1,7 +1,9 @@
 import os
 import re
+import smtplib
 import sys
 import unicodedata
+from email.message import EmailMessage
 
 import geonamescache
 import mysql.connector
@@ -16,6 +18,13 @@ DB_HOST = os.getenv("DB_HOST", "mysql-0.mysql")   # StatefulSet DNS
 DB_USER = os.getenv("DB_USER", "root")
 DB_PASS = os.getenv("DB_PASS", "rootpass")
 DB_NAME = os.getenv("DB_NAME", "appdb")
+
+# Notification email, sent in addition to the MySQL save (see send_enquiry_email).
+SMTP_HOST = os.getenv("SMTP_HOST", "smtp.gmail.com")
+SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
+SMTP_USER = os.getenv("SMTP_USER", "")
+SMTP_PASS = os.getenv("SMTP_PASS", "")
+NOTIFY_EMAIL = os.getenv("NOTIFY_EMAIL", "sumeetgaurav@gmail.com")
 
 # Country assumed when a phone number is typed without a +country code.
 DEFAULT_PHONE_REGION = os.getenv("DEFAULT_PHONE_REGION", "IN")
@@ -842,6 +851,32 @@ def save_enquiry(enquiry):
         conn.close()
 
 
+# ---------- Email notification ----------
+
+def send_enquiry_email(enquiry):
+    if not SMTP_USER or not SMTP_PASS:
+        app.logger.warning("SMTP_USER/SMTP_PASS not set; skipping enquiry email")
+        return
+
+    message = EmailMessage()
+    message["Subject"] = f"New course enquiry from {enquiry['name']}"
+    message["From"] = SMTP_USER
+    message["To"] = NOTIFY_EMAIL
+    message.set_content(
+        "A new enquiry was submitted:\n\n"
+        f"Name: {enquiry['name']}\n"
+        f"Email: {enquiry['email']}\n"
+        f"Phone: {enquiry['phone']}\n"
+        f"City: {enquiry['city']}\n\n"
+        f"Question:\n{enquiry['question']}\n"
+    )
+
+    with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=10) as server:
+        server.starttls()
+        server.login(SMTP_USER, SMTP_PASS)
+        server.send_message(message)
+
+
 # ---------- Routes ----------
 
 def render_form(values=None, errors=None, form_error="", submitted=False):
@@ -876,6 +911,13 @@ def home():
         return render_form(
             values, form_error="Sorry, we couldn't save your enquiry. Please try again shortly."
         ), 503
+
+    # Best-effort notification: the enquiry is already saved, so an email
+    # problem (bad credentials, network blip) must not fail the submission.
+    try:
+        send_enquiry_email(values)
+    except (smtplib.SMTPException, OSError):
+        app.logger.exception("Could not send enquiry notification email")
 
     # Redirect so that refreshing the page doesn't submit the enquiry twice.
     return redirect(url_for("home", submitted=1), code=303)

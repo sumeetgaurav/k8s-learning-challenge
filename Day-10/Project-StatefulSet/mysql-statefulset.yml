@@ -24,9 +24,15 @@ spec:
           name: mysql
         env:
         - name: MYSQL_ROOT_PASSWORD
-          value: rootpass
+          valueFrom:
+            secretKeyRef:
+              name: mysql-credentials
+              key: db-pass
         - name: MYSQL_DATABASE
-          value: appdb
+          valueFrom:
+            configMapKeyRef:
+              name: flask-app-config
+              key: DB_NAME
         volumeMounts:
         - name: mysql-persistent-storage
           mountPath: /var/lib/mysql

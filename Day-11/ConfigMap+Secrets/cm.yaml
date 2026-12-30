@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+
+metadata:
+   name: app-config
+data:
+   APP_PORT: "3000"
+   LOG_LEVEL: "info"
+   ENVIRONMENT: "Production"
+   MAX_CONNECTIONS: "100"

@@ -19,6 +19,27 @@ spec:
           image: sumeetgaurav/statefulset-enquiry-form:latest
           ports:
             - containerPort: 5000
+          envFrom:
+            - configMapRef:
+                name: flask-app-config
           env:
-            - name: DB_HOST
-              value: mysql-0.mysql-headless
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-credentials
+                  key: db-user
+            - name: DB_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-credentials
+                  key: db-pass
+            - name: SMTP_USER
+              valueFrom:
+                secretKeyRef:
+                  name: smtp-credentials
+                  key: smtp-user
+            - name: SMTP_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: smtp-credentials
+                  key: smtp-pass

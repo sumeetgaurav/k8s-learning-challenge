@@ -2,6 +2,8 @@
 
 A Flask-based "Course Enquiry" web app backed by a MySQL **StatefulSet**, demonstrating stable
 pod identity, stable DNS, and persistent storage via dynamically provisioned AWS EBS volumes.
+Non-sensitive configuration lives in a **ConfigMap**, and all credentials (DB + SMTP) live in
+**Secrets** — nothing is hardcoded in the manifests or the app's defaults.
 
 ## Table of Contents
 
@@ -14,14 +16,17 @@ pod identity, stable DNS, and persistent storage via dynamically provisioned AWS
   4. [Create Custom StorageClass](#step-4--create-custom-storageclass-retain-policy)
   5. [Create Headless Service for MySQL](#step-5--headless-service-for-mysql)
   6. [Deploy MySQL StatefulSet](#step-6--mysql-statefulset-5gi-persistent-volume)
-  7. [Flask Application](#step-7--python-flask-application)
-  8. [Dockerfile](#step-8--dockerfile)
-  9. [Build & Push the Image](#step-9--build--push-image)
-  10. [Deploy the App (2 Replicas)](#step-10--deployment-2-app-pods)
-  11. [Expose the App](#step-11--service-for-app)
-  12. [Verify Persistence](#step-12--persistence-verification)
-  13. [Critical Test — Pod Deletion](#step-13--critical-test-statefulset-magic)
+  7. [ConfigMap & Secrets (App Configuration)](#step-6b--configmap--secrets-app-configuration)
+  8. [Flask Application](#step-7--python-flask-application)
+  9. [Dockerfile](#step-8--dockerfile)
+  10. [Build & Push the Image](#step-9--build--push-image)
+  11. [Deploy the App (2 Replicas)](#step-10--deployment-2-app-pods)
+  12. [Expose the App](#step-11--service-for-app)
+  13. [Email Notification on Submission](#step-11b--email-notification-on-submission)
+  14. [Verify Persistence](#step-12--persistence-verification)
+  15. [Critical Test — Pod Deletion](#step-13--critical-test-statefulset-magic)
 - [StatefulSet Replica Behavior](#statefulset-replica-behavior)
+- [Manifest Apply Order (Quick Reference)](#manifest-apply-order-quick-reference)
 - [Command Reference](#command-reference)
 - [Known Limitations (Not Production-Grade)](#known-limitations-not-production-grade)
 
@@ -40,6 +45,7 @@ pod identity, stable DNS, and persistent storage via dynamically provisioned AWS
                  │ flask pod-1 │            │ flask pod-2 │   (Deployment, 2 replicas)
                  └──────┬──────┘            └──────┬──────┘
                         │        DB_HOST=mysql-0.mysql-headless
+                        │        config from ConfigMap + Secret (below)
                         └─────────────┬──────────────┘
                                       │
                          ┌────────────▼────────────┐
@@ -59,6 +65,13 @@ pod identity, stable DNS, and persistent storage via dynamically provisioned AWS
                            │  AWS EBS Volume (gp3) │
                            │  StorageClass: retain-gp3
                            └───────────────────────┘
+
+        ┌─────────────────────┐        ┌─────────────────────┐
+        │ configmap.yml        │        │ secret.yml           │
+        │ flask-app-config      │        │ mysql-credentials     │
+        │ (non-sensitive)        │        │ smtp-credentials       │
+        └──────────┬────────────┘        └──────────┬────────────┘
+                   consumed by both the Flask Deployment and the MySQL StatefulSet
 ```
 
 ## Repository Files
@@ -67,11 +80,13 @@ pod identity, stable DNS, and persistent storage via dynamically provisioned AWS
 |---|---|
 | `storageclass.yml` | Defines the `retain-gp3` StorageClass used for dynamic EBS provisioning |
 | `mysql-headless.yml` | Headless Service providing stable DNS for the MySQL StatefulSet |
-| `mysql-statefulset.yml` | MySQL StatefulSet with a 5Gi `volumeClaimTemplate` |
-| `app.py` | Flask enquiry-form application (form validation + MySQL persistence) |
-| `requirements.txt` | Python dependencies for `app.py` |
+| `configmap.yml` | `flask-app-config` ConfigMap — non-sensitive settings shared by the Flask app and MySQL |
+| `secret.yml` | `mysql-credentials` + `smtp-credentials` Secrets — DB and Gmail SMTP credentials |
+| `mysql-statefulset.yml` | MySQL StatefulSet with a 5Gi `volumeClaimTemplate`, reading creds from the Secret/ConfigMap |
+| `app.py` | Flask enquiry-form application (form validation + MySQL persistence + email notification) |
+| `requirements.txt` | Python dependencies for `app.py` — lives next to every `Dockerfile` that builds it |
 | `Dockerfile` | Container image build definition for the Flask app |
-| `deployment.yml` | Deployment running 2 replicas of the Flask app |
+| `deployment.yml` | Deployment running 2 replicas of the Flask app, wired to the ConfigMap/Secret |
 | `service.yml` | NodePort Service exposing the Flask app on `30007` |
 
 ---
@@ -144,6 +159,10 @@ kubectl get svc
 File: [`mysql-statefulset.yml`](./mysql-statefulset.yml)
 
 Creates the MySQL pod with a `volumeClaimTemplate` requesting a 5Gi PVC from `retain-gp3`.
+`MYSQL_ROOT_PASSWORD` is **not** hardcoded — it comes from the `mysql-credentials` Secret
+(`secretKeyRef`), and `MYSQL_DATABASE` comes from the `flask-app-config` ConfigMap
+(`configMapKeyRef`). This means **Step 6b must be applied before this manifest**, or the pod
+will fail to start (`CreateContainerConfigError`, missing key reference).
 
 ```bash
 kubectl apply -f mysql-statefulset.yml
@@ -164,6 +183,41 @@ kubectl get pvc
 | Pod name | always `mysql-0` |
 | DNS name | `mysql-0.mysql-headless` (stable forever) |
 
+### Step 6b – ConfigMap & Secrets (App Configuration)
+
+Files: [`configmap.yml`](./configmap.yml) · [`secret.yml`](./secret.yml)
+
+All configuration previously hardcoded in the manifests/`app.py` defaults now comes from two
+Kubernetes objects, split by sensitivity:
+
+| Object | Kind | Keys | Consumed by |
+|---|---|---|---|
+| `flask-app-config` | ConfigMap | `DB_HOST`, `DB_NAME`, `NOTIFY_EMAIL`, `SMTP_HOST`, `SMTP_PORT`, `DEFAULT_PHONE_REGION`, `CITY_MIN_POPULATION` | Flask Deployment (`envFrom`), MySQL StatefulSet (`DB_NAME` → `configMapKeyRef`) |
+| `mysql-credentials` | Secret | `db-user`, `db-pass` | Flask Deployment (`DB_USER`/`DB_PASS`), MySQL StatefulSet (`MYSQL_ROOT_PASSWORD`) |
+| `smtp-credentials` | Secret | `smtp-user`, `smtp-pass` | Flask Deployment (`SMTP_USER`/`SMTP_PASS`) |
+
+**Why split a ConfigMap from a Secret** instead of putting everything in one object:
+non-sensitive values (hostnames, ports, feature flags) are readable in plain text and safe to
+diff/review in Git, while credentials are base64-encoded, can be access-controlled separately
+via RBAC, and are excluded from version control (`.gitignore`).
+
+`secret.yml` ships with placeholder values (`CHANGE_ME@gmail.com`, `CHANGE_ME_APP_PASSWORD`,
+`CHANGE_ME_DB_PASSWORD`) — **fill in the real values before applying**, and never commit the
+filled-in file.
+
+```bash
+kubectl apply -f configmap.yml
+kubectl apply -f secret.yml
+```
+
+**Verify (keys only, not values):**
+
+```bash
+kubectl get configmap flask-app-config -o yaml
+kubectl describe secret mysql-credentials
+kubectl describe secret smtp-credentials
+```
+
 ### Step 7 – Python Flask Application
 
 File: [`app.py`](./app.py)
@@ -176,8 +230,10 @@ A Flask app serving a course-enquiry form with:
 - **`/cities`** — autocomplete endpoint for the city field
 - **MySQL persistence** — `save_enquiry()` creates the `enquiries` table if missing and inserts
   each submission
+- **Email notification** — `send_enquiry_email()` sends a best-effort notification on each
+  submission (see [Step 11b](#step-11b--email-notification-on-submission))
 
-**How the app connects to MySQL:**
+**How the app connects to MySQL (all overridable via env vars — see Step 6b):**
 
 ```python
 DB_HOST = os.getenv("DB_HOST", "mysql-0.mysql")   # StatefulSet DNS
@@ -189,17 +245,33 @@ DB_NAME = os.getenv("DB_NAME", "appdb")
 - `mysql-0` → stable pod name
 - `.mysql-headless` → headless service name
 - Kubernetes DNS resolves this directly to the pod's IP — no hardcoded IPs required
-- All four values are overridable via environment variables (see `deployment.yml`), so they can
-  be swapped for a ConfigMap/Secret without touching code
+- In the cluster, `DB_HOST`/`DB_NAME` come from the `flask-app-config` ConfigMap and
+  `DB_USER`/`DB_PASS` come from the `mysql-credentials` Secret (`deployment.yml`); the
+  hardcoded defaults above only apply when running `app.py` outside Kubernetes
 
 ### Step 8 – Dockerfile
 
-File: [`Dockerfile`](./Dockerfile)
+File: [`Dockerfile`](./Dockerfile) · File: [`requirements.txt`](./requirements.txt)
 
 - Base image: `python:3.13-slim`
+- **`requirements.txt` must sit next to the `Dockerfile`** it's built from — the build does
+  `COPY requirements.txt .` before copying any app code, so this file is required wherever a
+  `Dockerfile` exists in this repo
 - Installs `requirements.txt` in its own layer (cached unless dependencies change)
 - Runs as a non-root user (`uid 10001`) so Kubernetes `runAsNonRoot` can be enforced
 - Serves the app with `gunicorn` (1 worker, 8 threads) on port `5000`
+
+**Install Docker & enable the service** (only needed once, on a host that doesn't have Docker
+yet — e.g. a fresh EC2 instance):
+
+```bash
+sudo apt update -y
+sudo apt install docker.io -y
+sudo systemctl enable docker     # start Docker automatically on every boot
+sudo systemctl start docker      # start Docker now
+sudo usermod -aG docker $USER    # optional: run docker without sudo (re-login to take effect)
+docker --version
+```
 
 ### Step 9 – Build & Push Image
 
@@ -216,7 +288,10 @@ docker push sumeetgaurav/statefulset-enquiry-form:latest
 File: [`deployment.yml`](./deployment.yml)
 
 Runs 2 stateless Flask replicas — both connect to the **same** `mysql-0.mysql-headless`
-backend, since the app itself holds no state.
+backend, since the app itself holds no state. Configuration is injected entirely from
+Step 6b: `envFrom.configMapRef: flask-app-config` for the non-sensitive settings, plus
+`secretKeyRef` entries for `DB_USER`, `DB_PASS`, `SMTP_USER`, `SMTP_PASS`. This means
+**`configmap.yml` and `secret.yml` must already exist** before this manifest is applied.
 
 ```bash
 kubectl apply -f deployment.yml
@@ -238,13 +313,51 @@ kubectl apply -f service.yml
 http://<node-ip>:30007
 ```
 
+### Step 11b – Email Notification on Submission
+
+File: [`secret.yml`](./secret.yml) (the `smtp-credentials` Secret — see Step 6b)
+
+In addition to saving each enquiry to MySQL, the app sends a notification email (via Gmail
+SMTP) to `NOTIFY_EMAIL` for every successful submission. Email sending is **best-effort** —
+if SMTP fails (bad credentials, network blip), the enquiry is still saved and the user still
+sees a success message; only the email is skipped (logged as a warning/exception).
+
+**Config (env vars, see `app.py` / Step 6b):**
+
+| Variable | Source | Purpose |
+|---|---|---|
+| `SMTP_HOST` | ConfigMap | SMTP server (`smtp.gmail.com`) |
+| `SMTP_PORT` | ConfigMap | STARTTLS port (`587`) |
+| `SMTP_USER` | Secret (`smtp-credentials`) | Sending Gmail address |
+| `SMTP_PASS` | Secret (`smtp-credentials`) | Gmail **App Password** for that account |
+| `NOTIFY_EMAIL` | ConfigMap | Where the notification is sent |
+
+**Setup:**
+
+1. On the sending Gmail account, enable 2-Step Verification, then generate an App Password at
+   <https://myaccount.google.com/apppasswords>.
+2. Edit `secret.yml`, filling in `smtp-user` (the Gmail address) and `smtp-pass` (the App
+   Password) under `smtp-credentials` — do not commit real values.
+3. Apply the Secret and redeploy:
+
+```bash
+kubectl apply -f secret.yml
+kubectl rollout restart deployment python-flask-app
+```
+
+> If the app logs show no SMTP error at all and the email still doesn't arrive, Gmail accepted
+> and queued the message — check Spam, run a `smtplib` debug send (`set_debuglevel(1)`) from
+> inside the pod to see Gmail's raw SMTP response, and confirm `NOTIFY_EMAIL` is the exact
+> mailbox you're checking.
+
 ### Step 12 – Persistence Verification
 
 1. Submit an enquiry through the UI.
-2. Connect to MySQL and confirm the row was written:
+2. Connect to MySQL and confirm the row was written (use the real password from
+   `mysql-credentials`, not a hardcoded one):
 
 ```bash
-kubectl exec -it mysql-0 -- mysql -uroot -prootpass
+kubectl exec -it mysql-0 -- mysql -uroot -p
 ```
 
 ```sql
@@ -267,7 +380,7 @@ kubectl get pods -w
 Re-enter the recreated pod and check the data is still there:
 
 ```bash
-kubectl exec -it mysql-0 -- mysql -uroot -prootpass
+kubectl exec -it mysql-0 -- mysql -uroot -p
 ```
 
 ```sql
@@ -312,6 +425,32 @@ Creates two independent StatefulSet pods: `mysql-0` and `mysql-1`.
 is acceptable for learning the StatefulSet mechanics, but **wrong for production** (a real
 multi-replica DB needs a replication/clustering solution, e.g. MySQL Group Replication,
 Galera, or a managed service like Amazon RDS/Aurora).
+
+---
+
+## Manifest Apply Order (Quick Reference)
+
+Apply in this order — each step depends on something created by the step before it:
+
+| # | Manifest | Why it must come at this point |
+|---|---|---|
+| 1 | `storageclass.yml` | Defines the StorageClass the MySQL PVC will request; must exist before the StatefulSet is created |
+| 2 | `mysql-headless.yml` | Gives MySQL its stable DNS name before any pod needs to resolve it |
+| 3 | `configmap.yml` | `flask-app-config` is read by both the MySQL StatefulSet and the Flask Deployment — must exist first |
+| 4 | `secret.yml` | `mysql-credentials`/`smtp-credentials` are read by both workloads too — must exist first |
+| 5 | `mysql-statefulset.yml` | Creates `mysql-0`, which needs the StorageClass, headless Service, ConfigMap and Secret already in place |
+| 6 | `deployment.yml` | Starts the Flask app pods, which need the ConfigMap/Secret and (functionally) a reachable `mysql-0` |
+| 7 | `service.yml` | Exposes the already-running Flask Deployment to the outside world via NodePort |
+
+```bash
+kubectl apply -f storageclass.yml
+kubectl apply -f mysql-headless.yml
+kubectl apply -f configmap.yml
+kubectl apply -f secret.yml
+kubectl apply -f mysql-statefulset.yml
+kubectl apply -f deployment.yml
+kubectl apply -f service.yml
+```
 
 ---
 
@@ -393,10 +532,32 @@ Lists Services in the current namespace — used to confirm `mysql-headless` was
 `CLUSTER-IP: None`.
 
 ```bash
-kubect apply -f mysql-headless.yml
+kubectl apply -f mysql-headless.yml
 ```
-Applies the headless Service manifest. *(Note: `kubect` is a typo for `kubectl` — the command
-must be `kubectl apply -f mysql-headless.yml` to actually run.)*
+Applies the headless Service manifest.
+
+### ConfigMap & Secrets
+
+```bash
+vi configmap.yml
+vi secret.yml
+```
+Opens the ConfigMap and Secret manifests for editing — fill in real SMTP/DB credentials in
+`secret.yml` before applying.
+
+```bash
+kubectl apply -f configmap.yml
+kubectl apply -f secret.yml
+```
+Creates the `flask-app-config` ConfigMap and the `mysql-credentials`/`smtp-credentials`
+Secrets — must run before the StatefulSet or Deployment, since both reference these objects.
+
+```bash
+kubectl get configmap flask-app-config -o yaml
+kubectl get secret mysql-credentials -o jsonpath='{.data}'
+```
+Confirms the ConfigMap's values and lists the Secret's keys (values are base64-encoded, not
+printed in plain text by `get`/`describe`).
 
 ### MySQL StatefulSet
 
@@ -438,14 +599,22 @@ vi Dockerfile
 vi requirements.txt
 ```
 Opens each application source file for editing: the Flask app, its container build definition,
-and its Python dependency list.
+and its Python dependency list — `requirements.txt` always lives next to the `Dockerfile` that
+installs it.
 
-### Docker Build & Push
+### Docker Install, Build & Push
 
 ```bash
+sudo apt update -y
 sudo apt install docker.io -y
 ```
 Installs Docker Engine on a Debian/Ubuntu host (only needed if Docker isn't already installed).
+
+```bash
+sudo systemctl enable docker
+sudo systemctl start docker
+```
+Enables Docker to start automatically on every boot, and starts the daemon now.
 
 ```bash
 docker login
@@ -480,6 +649,8 @@ This demo intentionally simplifies a few things to focus on StatefulSet mechanic
   [IRSA](https://docs.aws.amazon.com/eks/latest/userguide/iam-roles-for-service-accounts.html)
   (IAM Roles for Service Accounts) to scope permissions to the EBS CSI driver's service account
   only, rather than granting them to every pod on the node.
-- **No ConfigMaps/Secrets** — `MYSQL_ROOT_PASSWORD` and `DB_PASS` are hardcoded as plain
-  strings (`rootpass`) in the manifests and code defaults. In production, these should come
-  from a Kubernetes `Secret` (via `secretKeyRef`), not plaintext environment values.
+- **Secrets are plain Kubernetes Secrets, not a secrets manager** — `secret.yml` is a template
+  committed with `CHANGE_ME` placeholders that must be filled in manually before `kubectl apply`
+  (and never committed with real values). In production, use a managed secret store (e.g. AWS
+  Secrets Manager + External Secrets Operator, or Sealed Secrets) instead of plaintext
+  `stringData` in a file on disk.

@@ -198,12 +198,12 @@ Kubernetes objects, split by sensitivity:
 
 **Why split a ConfigMap from a Secret** instead of putting everything in one object:
 non-sensitive values (hostnames, ports, feature flags) are readable in plain text and safe to
-diff/review in Git, while credentials are base64-encoded, can be access-controlled separately
-via RBAC, and are excluded from version control (`.gitignore`).
+diff/review in Git, while credentials are base64-encoded and can be access-controlled separately
+via RBAC.
 
-`secret.yml` ships with placeholder values (`CHANGE_ME@gmail.com`, `CHANGE_ME_APP_PASSWORD`,
-`CHANGE_ME_DB_PASSWORD`) — **fill in the real values before applying**, and never commit the
-filled-in file.
+`secret.yml` is committed as a **template** with placeholder values (`CHANGE_ME@gmail.com`,
+`CHANGE_ME_APP_PASSWORD`, `CHANGE_ME_DB_PASSWORD`) — **fill in the real values before applying**,
+and never commit the file once the real values are filled in.
 
 ```bash
 kubectl apply -f configmap.yml

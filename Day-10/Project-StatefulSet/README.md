@@ -1,4 +1,4 @@
-# StatefulSet Project — Enquiry Form with MySQL on Dynamically Provisioned EBS Volumes
+# StatefulSet Project (Not Production-Grade) — Enquiry Form with MySQL on Dynamically Provisioned EBS Volumes
 
 A Flask-based "Course Enquiry" web app backed by a MySQL **StatefulSet**, demonstrating stable
 pod identity, stable DNS, and persistent storage via dynamically provisioned AWS EBS volumes.

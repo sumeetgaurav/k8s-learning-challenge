@@ -1,0 +1,14 @@
+#Headless Service for MySQL Required for StatefulSet stable DNS.
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql-headless  # must match the serviceName in the StatefulSet
+spec:
+  clusterIP: None   # headless service
+  selector:
+    app: mysql      # this name must match the label of the pods in the StatefulSet     
+  ports:
+    - name: mysql
+      port: 3306
+      targetPort: 3306

@@ -1,0 +1,41 @@
+# MySQL StatefulSet (5Gi Persistent Volume)
+# This StatefulSet creates a MySQL database with a Persistent Volume Claim of 5Gi for data storage. It ensures that the MySQL pods have stable network identities and persistent storage across restarts.
+
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mysql
+spec:
+  serviceName: mysql-headless    # Must match headless service with mysql-headless.yml file
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mysql                # this name must match the label of the pods in the StatefulSet
+  template:
+    metadata:
+      labels:
+        app: mysql
+    spec:
+      containers:
+      - name: mysql
+        image: mysql:8
+        ports:
+        - containerPort: 3306
+          name: mysql
+        env:
+        - name: MYSQL_ROOT_PASSWORD
+          value: rootpass
+        - name: MYSQL_DATABASE
+          value: appdb
+        volumeMounts:
+        - name: mysql-persistent-storage
+          mountPath: /var/lib/mysql
+  volumeClaimTemplates:               # This section defines the Persistent Volume Claim for the StatefulSet
+  - metadata:
+      name: mysql-persistent-storage
+    spec:
+      accessModes: [ "ReadWriteOnce" ]
+      storageClassName: retain-gp3         # This storage class must be created in the cluster before applying this StatefulSet. It defines the type of storage to be used for the Persistent Volume.
+      resources:
+        requests:
+          storage: 5Gi

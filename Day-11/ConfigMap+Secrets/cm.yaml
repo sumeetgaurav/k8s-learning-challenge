@@ -1,3 +1,4 @@
+# This is a ConfigMap definition for a Kubernetes application. It contains configuration data that can be used by pods in the cluster. The ConfigMap is named "app-config" and includes several key-value pairs that define application settings such as the port number, log level, environment, and maximum connections.
 apiVersion: v1
 kind: ConfigMap
 

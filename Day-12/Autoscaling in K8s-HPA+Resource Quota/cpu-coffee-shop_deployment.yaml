@@ -1,0 +1,23 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: coffee-shop-frontend
+spec:
+  selector:
+    matchLabels:
+      run: coffee-shop-frontend
+  template:
+    metadata:
+      labels:
+        run: coffee-shop-frontend
+    spec:
+      containers:
+      - name: coffee-shop-frontend
+        image: registry.k8s.io/hpa-example
+        ports:
+        - containerPort: 80
+        resources:
+          limits:
+            cpu: 500m
+          requests:
+            cpu: 200m

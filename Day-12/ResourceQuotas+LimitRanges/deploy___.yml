@@ -1,0 +1,26 @@
+#Case 3: All the pods can be created because number of pods,cpu,memory is within the limit. see the dev-rq.yml file for reference.
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: coffee-shop-deployment
+  namespace: dev
+  labels:
+    app: coffee-shop-frontend
+spec:
+  replicas: 3                                # Requesting 3 pods. This is less than the value mentioned in dev-quota.yml file
+  selector:
+    matchLabels:
+      app: coffee-shop-frontend
+  template:
+    metadata:
+      labels:
+        app: coffee-shop-frontend
+    spec:
+      containers:
+        - name: coffee-shop-container
+          image: sumeetgaurav/coffee-shop:latest
+          resources:
+            limits:
+              cpu: "0.3"                     # ⚠️ Each pod needs 0.3 core CPU
+              memory: "300Mi"                # Each pod needs 300Mi memory

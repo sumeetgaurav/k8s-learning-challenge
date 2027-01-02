@@ -2,7 +2,6 @@
 
 ## Table of Contents
 
-- [Manifest Apply Order & Why](#manifest-apply-order--why)
 - [Part A: Cluster Setup](#part-a-cluster-setup)
 - [Concepts: Resource Quotas](#concepts-resource-quotas)
 - [Part B: Resource Quota Demo](#part-b-resource-quota-demo)
@@ -11,29 +10,6 @@
 - [Part D: HPA Demo — CPU Based Scaling](#part-d-hpa-demo--cpu-based-scaling)
 - [Command Reference (Ubuntu EC2 session)](#command-reference-ubuntu-ec2-session)
 - [Pending / Next Steps](#pending--next-steps)
-
----
-
-## Manifest Apply Order & Why
-
-Applying manifests in the wrong order either gets them rejected outright (a reference to an object that doesn't exist yet) or silently defeats the point of the demo (a control plane object created *after* the thing it's supposed to govern). The two demos below each have a required sequence.
-
-### Part B — Resource Quota Demo
-
-| Order | File | Why it must come at this point |
-|---|---|---|
-| 1 | *(imperative)* `kubectl create ns dev` | The namespace is the scope every object below lives in — it has to exist before anything can be created inside it. |
-| 2 | [`dev-rq.yml`](./ResourceQuotas+LimitRanges/dev-rq.yml) (ResourceQuota) | **Must be applied before any workload.** A ResourceQuota is enforced at *pod-admission time* — it only checks requests as they come in, it doesn't retroactively evict pods that are already running. Applying it first guarantees every Deployment that follows is actually tested against the cap; applying it after would let earlier pods slip through unchecked and make the demo misleading. |
-| 3 | [`deploy.yml`](./ResourceQuotas+LimitRanges/deploy.yml) → [`deploy_.yml`](./ResourceQuotas+LimitRanges/deploy_.yml) → [`deploy___.yml`](./ResourceQuotas+LimitRanges/deploy___.yml) (Deployment) | Applied last, and in this specific sequence, so each attempt's pod-level CPU/memory request is tested against the quota from step 2 — `deploy.yml` (1 CPU/pod) is deliberately over budget and gets throttled by the quota, `deploy_.yml` (0.3 CPU/pod) partially fits, and `deploy___.yml` (0.3 CPU / 300Mi) fits entirely, proving the quota works before vs. after a fix. |
-
-### Part D — HPA Demo (CPU Based Scaling)
-
-| Order | File | Why it must come at this point |
-|---|---|---|
-| 1 | Metrics Server (`components.yaml`, see [Part C](#part-c-metrics-server-setup)) | HPA reads live CPU utilization from the **Metrics API**, which only exists once Metrics Server is running. Installing it first means the HPA has real numbers to act on as soon as it's created, instead of sitting at `<unknown>` until Metrics Server catches up. |
-| 2 | [`cpu-coffee-shop_deployment.yaml`](./Autoscaling%20in%20K8s-HPA+Resource%20Quota/cpu-coffee-shop_deployment.yaml) (Deployment) | This is the **scaling target**. The HPA manifest references it by name via `scaleTargetRef`, so the Deployment has to exist first or the HPA has nothing valid to point at. |
-| 3 | [`cpu-coffee-shop_service.yaml`](./Autoscaling%20in%20K8s-HPA+Resource%20Quota/cpu-coffee-shop_service.yaml) (Service) | Exposes the Deployment's pods behind a stable DNS name. It's needed before the load-generator step, since that's what actually drives the CPU usage the HPA reacts to — but it has no dependency on the HPA itself, so it can be created any time after the Deployment. |
-| 4 | [`cpu-hpa.yml`](./Autoscaling%20in%20K8s-HPA+Resource%20Quota/cpu-hpa.yml) (HorizontalPodAutoscaler) | Applied last: its `scaleTargetRef` must resolve to the already-existing Deployment (step 2), and it needs Metrics Server (step 1) already serving CPU data — otherwise `kubectl get hpa` just shows `<unknown>` for the current metric instead of a usable percentage. |
 
 ---
 
@@ -158,6 +134,16 @@ Quotas prevent one team/project from over-provisioning resources and starving ot
 ## Part B: Resource Quota Demo
 
 Files used: [`dev-rq.yml`](./ResourceQuotas+LimitRanges/dev-rq.yml) · [`deploy.yml`](./ResourceQuotas+LimitRanges/deploy.yml) · [`deploy_.yml`](./ResourceQuotas+LimitRanges/deploy_.yml) · [`deploy___.yml`](./ResourceQuotas+LimitRanges/deploy___.yml)
+
+### Apply Order & Why
+
+Applying manifests in the wrong order either gets them rejected outright (a reference to an object that doesn't exist yet) or silently defeats the point of the demo (a control plane object created *after* the thing it's supposed to govern).
+
+| Order | File | Why it must come at this point |
+|---|---|---|
+| 1 | *(imperative)* `kubectl create ns dev` | The namespace is the scope every object below lives in — it has to exist before anything can be created inside it. |
+| 2 | [`dev-rq.yml`](./ResourceQuotas+LimitRanges/dev-rq.yml) (ResourceQuota) | **Must be applied before any workload.** A ResourceQuota is enforced at *pod-admission time* — it only checks requests as they come in, it doesn't retroactively evict pods that are already running. Applying it first guarantees every Deployment that follows is actually tested against the cap; applying it after would let earlier pods slip through unchecked and make the demo misleading. |
+| 3 | [`deploy.yml`](./ResourceQuotas+LimitRanges/deploy.yml) → [`deploy_.yml`](./ResourceQuotas+LimitRanges/deploy_.yml) → [`deploy___.yml`](./ResourceQuotas+LimitRanges/deploy___.yml) (Deployment) | Applied last, and in this specific sequence, so each attempt's pod-level CPU/memory request is tested against the quota from step 2 — `deploy.yml` (1 CPU/pod) is deliberately over budget and gets throttled by the quota, `deploy_.yml` (0.3 CPU/pod) partially fits, and `deploy___.yml` (0.3 CPU / 300Mi) fits entirely, proving the quota works before vs. after a fix. |
 
 ### Step 1: Create and switch to the `dev` namespace
 
@@ -308,6 +294,15 @@ eksctl get cluster                                                       # retry
 ## Part D: HPA Demo — CPU Based Scaling
 
 Files used: [`cpu-coffee-shop_deployment.yaml`](./Autoscaling%20in%20K8s-HPA+Resource%20Quota/cpu-coffee-shop_deployment.yaml) · [`cpu-coffee-shop_service.yaml`](./Autoscaling%20in%20K8s-HPA+Resource%20Quota/cpu-coffee-shop_service.yaml) · [`cpu-hpa.yml`](./Autoscaling%20in%20K8s-HPA+Resource%20Quota/cpu-hpa.yml)
+
+### Apply Order & Why
+
+| Order | File | Why it must come at this point |
+|---|---|---|
+| 1 | Metrics Server (`components.yaml`, see [Part C](#part-c-metrics-server-setup)) | HPA reads live CPU utilization from the **Metrics API**, which only exists once Metrics Server is running. Installing it first means the HPA has real numbers to act on as soon as it's created, instead of sitting at `<unknown>` until Metrics Server catches up. |
+| 2 | [`cpu-coffee-shop_deployment.yaml`](./Autoscaling%20in%20K8s-HPA+Resource%20Quota/cpu-coffee-shop_deployment.yaml) (Deployment) | This is the **scaling target**. The HPA manifest references it by name via `scaleTargetRef`, so the Deployment has to exist first or the HPA has nothing valid to point at. |
+| 3 | [`cpu-coffee-shop_service.yaml`](./Autoscaling%20in%20K8s-HPA+Resource%20Quota/cpu-coffee-shop_service.yaml) (Service) | Exposes the Deployment's pods behind a stable DNS name. It's needed before the load-generator step, since that's what actually drives the CPU usage the HPA reacts to — but it has no dependency on the HPA itself, so it can be created any time after the Deployment. |
+| 4 | [`cpu-hpa.yml`](./Autoscaling%20in%20K8s-HPA+Resource%20Quota/cpu-hpa.yml) (HorizontalPodAutoscaler) | Applied last: its `scaleTargetRef` must resolve to the already-existing Deployment (step 2), and it needs Metrics Server (step 1) already serving CPU data — otherwise `kubectl get hpa` just shows `<unknown>` for the current metric instead of a usable percentage. |
 
 ### Step 1: Deploy the coffee-shop-frontend application
 
